@@ -15,7 +15,7 @@ WORD = 'XMAS'
 def make_grid(file):
     data = []
     for line in open(file, 'r'):
-        data.append(line.replace('\n',''))
+        data.append(line.replace('\n','').upper())
     return(data)
 
 def isword(pos, data):
@@ -32,9 +32,9 @@ def isword(pos, data):
         return nwords
     
     # Stop Wrapping / Invalid indicies
-    can_go_up = (pos[0]+1-len(WORD) >0)
+    can_go_up = (pos[0]+1-len(WORD) >=0)
     can_go_down = (pos[0]-1+len(WORD) < len(data))
-    can_go_left = (pos[1]+1-len(WORD) > 0)
+    can_go_left = (pos[1]+1-len(WORD) >= 0)
     can_go_right = (pos[1]-1+len(WORD) < len(data[0]))
 
     # 1. Up Left
@@ -148,6 +148,8 @@ def part1(file):
 if __name__ == "__main__":
     # file = '2024/day4_ex.txt'
     file = '2024/day4.txt'
+    # file = '2024/day4_cust_test.txt'
     print('part1: ' + str(part1(file)))
 
     """answer: 2456 --- too low"""
+
