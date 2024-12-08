@@ -37,7 +37,6 @@ def isword(pos, data):
     can_go_left = (pos[1]+1-len(WORD) > 0)
     can_go_right = (pos[1]-1+len(WORD) < len(data[0]))
 
-
     # 1. Up Left
     inc = True
     if can_go_up and can_go_left:
@@ -85,7 +84,7 @@ def isword(pos, data):
             if data[row][col] != WORD[idx+1]:
                 inc = False
                 break
-        if inc:
+        if inc: 
             nwords +=1
     
     # 6. Down
@@ -95,7 +94,7 @@ def isword(pos, data):
             if data[row][pos[1]] != WORD[idx+1]:
                 inc = False
                 break
-        if inc:
+        if inc: 
             nwords +=1
     
     # 7. Down Left
@@ -111,13 +110,12 @@ def isword(pos, data):
     # 8. Left
     inc = True
     if can_go_left:
-        for idx, col in enumerate(range(pos[1]-1, pos[1]-len(WORD))):
+        for idx, col in enumerate(range(pos[1]-1, pos[1]-len(WORD), -1)):
             if data[pos[0]][col] != WORD[idx+1]:
                 inc = False
                 break
         if inc:
-            nwords +=1
-    
+            nwords +=1    
     return nwords
 
 def check_letter(row, col, letter, data):
@@ -142,13 +140,14 @@ def part1(file):
     for row in range(nrows):
         for col in range(ncols):
             plus = isword([row, col], data)
-            if plus > 0:
-                print(row, col)
             word_count = word_count + isword([row, col], data)
             
     return word_count
 
 
 if __name__ == "__main__":
-    file = '2024/day4_ex.txt'
+    # file = '2024/day4_ex.txt'
+    file = '2024/day4.txt'
     print('part1: ' + str(part1(file)))
+
+    """answer: 2456 --- too low"""
