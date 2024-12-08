@@ -26,10 +26,12 @@ def isword(pos, data):
     # return early if not not word
     # Up Left
 
-    #TODO potential errors... will this wrap? should not
-
     nwords = 0
-
+    # check if First letter matches
+    if data[pos[0]][pos[1]] != WORD[0]:
+        return nwords
+    
+    # Stop Wrapping / Invalid indicies
     can_go_up = (pos[0]+1-len(WORD) >0)
     can_go_down = (pos[0]-1+len(WORD) < len(data))
     can_go_left = (pos[1]+1-len(WORD) > 0)
@@ -64,7 +66,7 @@ def isword(pos, data):
                 inc = False
                 break
         if inc:
-            nwords +=1      
+            nwords +=1
 
     # 4. Right
     inc = True
@@ -139,10 +141,14 @@ def part1(file):
     word_count = 0
     for row in range(nrows):
         for col in range(ncols):
+            plus = isword([row, col], data)
+            if plus > 0:
+                print(row, col)
             word_count = word_count + isword([row, col], data)
+            
     return word_count
 
 
 if __name__ == "__main__":
     file = '2024/day4_ex.txt'
-    print(part1(file))
+    print('part1: ' + str(part1(file)))
