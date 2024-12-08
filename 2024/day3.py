@@ -5,8 +5,6 @@ DAY 3:
 
 - find a fcn: mul(x,y) = x*y, ignore everything else
 
-
-
 part2:
 new keywords
 do - proceed with next mult
@@ -63,13 +61,11 @@ def day2(file):
         for match in temp:
             idxs[key].append(match)
 
-
     # idxs[key][number].group() == text
     # idxs[key][number].start() == starting index of text
-    
+
     total = 0
     for mul in idxs['mul']:
-        print('mul pos: ' + str(mul.start()))
         if not should_do(mul.start(), idxs):
             continue
 
@@ -79,35 +75,21 @@ def day2(file):
 
 def should_do(start, idxs):
     for i in reversed(range(start)):
-        # for idx in idxs['do']:
-        #     print(idx.start())
         # if [i == idx.start() for idx in idxs['do']]:
-        
+
         for idx in idxs['do']:
             if i == idx.start():
-                print('do found')
-                print(i)
-                print(idx.start())
-                print('\n\n')
                 return True
-        # if [i == idx.start() for idx in idxs['donot']]:
-        #     print("don't found")
-        #     return False
+
         for idx in idxs['donot']:
             if i == idx.start():
-                print('dont found')
-                print(i)
-                print(idx.start())
                 return False
-        
-    print('not found...')
+
     return True # if not found ,assume true
-
-
 
 if __name__ == "__main__":
     # file = '2024/day3_ex.txt'
     # file = '2024/day3_ex2.txt'
     file = '2024/day3.txt'
-
-    print('answer: ' + str(day2(file)))
+    print('Part 1: ' + str(day1(file)))
+    print('Part 2: ' + str(day2(file)))
