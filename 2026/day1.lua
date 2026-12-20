@@ -27,7 +27,8 @@
 -- 43,  
 -- 76 } 
 --
---
+
+local M = {}
 id_list = {
 147, 
 468 , 
@@ -2077,3 +2078,13 @@ print(id_counts[1].id * id_counts[2].id * id_counts[3].id)
 
 print("PART 2")
 print(id_counts[#id_counts].id * id_counts[#id_counts-1].id * id_counts[#id_counts-2].id)
+
+--
+--
+--
+-- ANSWERS
+-- PART 1
+-- 125968030
+-- PART 2
+-- 40129375
+return M
