@@ -31,23 +31,46 @@ solution process
 --
 
 -- muli-line string defintion [[ ]]
-data = [[#...#..
-.......
-..#...#
-.......
-#...#..
-.......
-..#...#
-]]
+-- data = [[#...#..
+-- .......
+-- ..#...#
+-- .......
+-- #...#..
+-- .......
+-- ..#...#
+-- ]]
+--
+-- data = [[
+-- #####
+-- #####
+-- #####
+-- #####
+-- #####
+-- ]]
 
+-- 196
 data = [[
-#####
-#####
-#####
-#####
-#####
+#######
+#######
+#######
+#######
+#######
+#######
+#######
 ]]
-
+--
+-- -- 5
+-- data = [[
+-- #.###
+-- .##.#
+-- ##.##
+-- .#.#.
+-- .##.#
+-- ]]
+--
+--
+--
+--
 
 data = [[
 .........#.....#................#................#.......#.#.........#...........#......................#....................#...............
@@ -278,9 +301,10 @@ end
 
 -- need not check last one
 squares = 0
+rotated_squares = 0
 --print('row length: ' .. #tree_locs[1])
 for i = 1, #tree_locs-1 do
-    --print('Processing row: ' .. i)
+    print('Processing row: ' .. i)
     local this_row = tree_locs[i] 
     -- last tree cannot have a match
     for k = 1, #this_row-1 do 
@@ -296,20 +320,148 @@ for i = 1, #tree_locs-1 do
             -- make sure comparison is possible
             if (i+dRows) <= #tree_locs then
                 compareRow = tree_locs[i+dRows]
+                --
                 -- check if trees exist in target row
                 if contains(compareRow, treeA) and contains(compareRow, treeB) then
                     --print('    is-square: true')
                     squares = squares +  1
-                else
-                    --print('    is-square: false')
                 end
-                -- don't think lua breaks let us leave early in the way we want
+
+                -- rotated squares counting:
+                -- also, this should not happen inside the j loop
+                -- it needs to happen once per treeA, tree B (in the current row)
+                -- is not relevant
+                -- #TODO: also, think "contains" could be simplified
+                --[[ 
+                bounding what is 'worth'  checking
+                    if 1 row down, must at LEAST be in column 2,
+                    if 2 rows down, must at LEAST be in column 3
+
+                for a tree at point x(r, c)
+
+                
+                --]]
             end
         end
     end
 end
 
+
 print('PART 1')
 -- triple nested loop feels wrong, but works
-print(squares)
+print(squares) -- 361
 
+-- PART 2 
+-- allows for rotation of the squares.
+--
+-- YES SQUARE 
+-- #..#..
+-- ......
+-- ......
+-- .#..#.
+--
+-- how much can they be offset and still count ? 
+-- is this a square?
+-- #..#..
+-- ......
+-- ......
+-- ..#...#.
+-- is seems like the defintion is "shifted 1 index left or right
+print('PART 2')
+print('	squares: ' .. squares)
+print('	rot squares: ' .. rotated_squares)
+print('	total: ' .. (squares + rotated_squares)) --443.. too low ? don't know hwy
+-- i am under counting the example?
+
+
+-- tight squares don't count? kinda dumb in my opinion
+
+
+--
+--[[
+LEARNING HOW THE HELL LUA TABLES WORK
+
+
+
+data = {
+    {1,69,3,4,5,8},
+    {1,2,3,4,5}
+}
+
+
+print(data[1][2]) -- first table, 2nd index --> 69
+
+-- does not work
+k = 69
+print(data[1].k) --> nil
+
+-- 
+print(data[1]["69"]) --> nil
+
+
+
+
+-- print(data[1][8]) --> will return NIL, if not a valid INDEX
+
+print(data[1].[2]) 
+
+
+-- ****************************************************************************
+-- ****************************************************************************
+-- ****************************************************************************
+--          THIS IS THE KEY
+-- ****************************************************************************
+-- ****************************************************************************
+-- ****************************************************************************
+-- this is more or less what I want?
+-- "table constructor field syntax"
+tbl = {
+    [1] = true,
+    [2] = true,
+    [100] = true
+}
+--print(tbl[5])
+
+-- if using this formatting, be sure to do "pairs", not ipairs 
+for k, v in pairs(tbl) do print('k: ' .. k .. ' | ' .. 'v: ' .. tostring(v)) end
+
+-- below are equivalent tables:
+--  both store 1 in index 1, 2 in index 2, 100 in index 3
+tbl = {1, 2, 100}
+tbl = {
+    [1] = 1,
+    [2] = 2,
+    [3] = 100
+}
+
+-- these are identical
+print(tbl.four)
+print(tbl['four'])
+
+-- these are also identical
+x = 'string_value'
+print(tbl['string_value'])
+print(tbl.x)
+
+
+
+
+tbl = {
+    four = "the text four",
+    {1,2,3},
+    "string_value",
+    4
+}
+
+-- now how would I get the "4"
+value = 100 -- both 100 & 4 are nil, not helpful
+print(tbl.value)
+
+
+
+
+-- print(tbl[1]) --> the table
+-- print(tbl[2]) --> the string_value
+-- print(tbl[3]) --> the 4
+-- print(tbl[4]) --> the nil (assume this is for = "the text four"
+--]]
