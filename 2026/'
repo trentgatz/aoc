@@ -1,0 +1,78 @@
+-- day 4
+--
+--
+-- valid entries roygbv?
+--  ? can be anything, doesn't matter
+--
+-- want to provide shortest repeating sequence which can recreate the instruction
+-- ?rv
+-- answer: vr
+--  ? rv
+-- (v)rv
+-- question marks don't need to match
+--
+-- OK if it spills over on the end 
+-- solution: ovyvo
+-- o ?  ? v ?  ?  ? y
+-- o(v)(y)v(o)(o)(v)y
+--
+-- final answer is sume of all instructions required to recreate all codes
+
+
+data =[[
+rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+]]
+
+
+wildcard = "?"
+DEBUG = true
+
+function process_barcode(barcode)
+    -- arbitrary place holder to handle instructions starting with ?
+    -- not sure how to hanlde this guess being "wrong"
+    local instruction_set = {'r'}
+    
+    for _, digit in ipairs(barcode) do
+        if ~ is_valid_instruction_set(instruction_set, barcode) then
+            -- will never insert wildcard as that cannot fail
+            table.insert(instruction_set, digit)
+        end
+
+    end
+
+    -- handle the trivial case '????????????'
+    if #instruction_set == 0 then instruction_set = {'r'} end
+    return instruction_set
+end
+
+
+function is_valid_instruction_set(instruction_set, barcode)
+    -- can this instruction set recreate this barcode
+    i = 1
+    for digit in string.gmatch(barcode, '.') do
+        instruction = instruction_set[((i-1) % #instruction_set)+1]
+        if DEBUG then
+            print('expected: ' .. instruction .. ' | received: ' .. digit)
+        end
+        if (digit ~= instruction) and (digit ~= wildcard) then
+            return false
+        end
+        i=i+1
+    end
+    return true
+end
+
+
+barcode = 'o??v???y'
+instruction_set = {'o', 'v', 'y', 'v', 'o'}
+print(is_valid_instruction_set(instruction_set, barcode))
+
+print(#{})
+
+
+

@@ -1,4 +1,7 @@
 -- day 3
+-- TODO: curious to see what the "fast" way of solving this is.
+
+
 --[[
 # --> a tree
 . --> not a tree
@@ -335,7 +338,7 @@ rotated_squares = 0
 
 -- TRAVERSE EACH ROW
 for i = 1, #tree_locs-1 do
-    print('Processing row: ' .. i)
+    --print('Processing row: ' .. i)
     local this_row = tree_locs[i] 
 
 
