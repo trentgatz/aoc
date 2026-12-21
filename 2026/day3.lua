@@ -49,15 +49,31 @@ solution process
 -- ]]
 
 -- 196
-data = [[
-#######
-#######
-#######
-#######
-#######
-#######
-#######
-]]
+-- data = [[
+-- #######
+-- #######
+-- #######
+-- #######
+-- #######
+-- #######
+-- #######
+-- ]]
+--
+--
+
+-- 6
+-- data = [[
+-- ..#....
+-- ....#..
+-- .#....#
+-- ...#...
+-- #....#.
+-- ..#....
+-- ....#..
+-- ]]
+
+
+
 --
 -- -- 5
 -- data = [[
@@ -289,7 +305,14 @@ for _, row in ipairs(rows) do
             break
         else
             -- print('found tree @ : ' .. tree_pos)
+
+
+            -- original "array of arrays"
             table.insert(row_indicies, tree_pos)
+            --
+            -- #TODO: try to set up this way
+            -- using indicies as information
+            --table.insert(row_indicies, {[tree_pos] = true})
         end
         pos = tree_pos+1
 
@@ -308,46 +331,111 @@ end
 squares = 0
 rotated_squares = 0
 --print('row length: ' .. #tree_locs[1])
+
+
+-- TRAVERSE EACH ROW
 for i = 1, #tree_locs-1 do
     print('Processing row: ' .. i)
     local this_row = tree_locs[i] 
-    -- last tree cannot have a match
-    for k = 1, #this_row-1 do 
-        local treeA = this_row[k]
-        for j = k+1, #this_row do
-            local treeB = this_row[j]
-            --print('    treeA: ' .. treeA .. ' | treeB: ' .. treeB)
-            --
-            -- distance between the trees
-            local dRows = treeB-treeA
-            local compareRow = {}
 
-            -- make sure comparison is possible
-            if (i+dRows) <= #tree_locs then
-                compareRow = tree_locs[i+dRows]
+
+
+    -- TRAVERSE ALL TREES IN ROW
+    -- last tree cannot have a match
+    -- #BUG --> this loop will not process rows with <=1 trees
+    for k = 1, #this_row do 
+        local treeA = this_row[k]
+
+        -- CHECK ALL DOWNSTREAM TREES FOR MATCH
+        -- for regular square detection, don't want to process last tree in a given row
+        if (#this_row > 1) and (k~=#this_row) then
+            for j = k+1, #this_row do
+                local treeB = this_row[j]
+                --print('    treeA: ' .. treeA .. ' | treeB: ' .. treeB)
                 --
-                -- check if trees exist in target row
-                if contains(compareRow, treeA) and contains(compareRow, treeB) then
-                    --print('    is-square: true')
-                    squares = squares +  1
+                -- distance between the trees
+                local dRows = treeB-treeA -- this is really "dColumns"
+                local compareRow = {}
+
+                -- make sure comparison is possible
+                if (i+dRows) <= #tree_locs then
+                    compareRow = tree_locs[i+dRows]
+                    --
+                    -- check if trees exist in target row
+                    if contains(compareRow, treeA) and contains(compareRow, treeB) then
+                        --print('    is-square: true')
+                        squares = squares +  1
+                    end
                 end
 
-                -- rotated squares counting:
-                -- also, this should not happen inside the j loop
-                -- it needs to happen once per treeA, tree B (in the current row)
-                -- is not relevant
-                -- #TODO: also, think "contains" could be simplified
-                --[[ 
-                bounding what is 'worth'  checking
-                    if 1 row down, must at LEAST be in column 2,
-                    if 2 rows down, must at LEAST be in column 3
-
-                for a tree at point x(r, c)
-
-                
-                --]]
             end
         end
+        -- print('\t == END OF REGULAR SQUARE DETECTION ==')
+        -- rotated squares counting:
+        -- #TODO: also, think "contains" could be simplified
+        --[[ 
+        bounding what is 'worth'  checking
+            if 1 row down, must at LEAST be in column 2,
+            if 2 rows down, must at LEAST be in column 3
+
+        for a tree at point x(r, c)
+        --]]
+    
+        -- TRAVERSE ALL DOWNSTREAM ROWS for trees
+        -- PART 2 ADDITION
+        -- **************
+        -- never gets here on rows 1 and 2 ????????
+        -- print('\tChecking for rotations')
+        for row2idx = i+1, #tree_locs do 
+            row2 = tree_locs[row2idx]
+            -- TRAVERSE ALL TREES IN ROW
+            for jj = 1, #row2 do
+                local treeB_column = row2[jj]
+
+                -- must be downstream of current tree
+                -- lua doesn't have a "continue", so we instead wrap this in here
+                if treeB_column > treeA then
+                    -- determine required treeC & treeD locations
+                    -- verify if they exist
+                    local dRows = row2idx - i
+                    local dCols = treeB_column - treeA
+
+
+                    local treeC = {
+                        row = row2idx + dCols,       -- row_B + dCols
+                        col = treeB_column - dRows   -- col_B - dRows
+                    }
+                    local treeD = {
+                        row = treeC.row - dRows,     -- row_c + dRows
+                        col = treeC.col - dCols      -- col_c - dCols
+                    }
+
+
+                    -- IF columns exist, check if trees are in those columns
+                    if (treeC.row >0) and (treeC.row <= row_length) and
+                        (treeD.row>0) and (treeD.row <= row_length) and
+                        (treeC.col>0) and (treeC.col <= #tree_locs) and 
+                        (treeD.col>0) and (treeD.col <= #tree_locs) then
+                        --
+                        -- verify trees exist. increment
+                        if contains(tree_locs[treeC.row], treeC.col) and contains(tree_locs[treeD.row], treeD.col) then
+                            rotated_squares = rotated_squares + 1
+                        else
+                            -- print('\trequired trees not found')
+                            -- print('treeC: (' .. treeC.row .. ',' .. treeC.col ..')')
+                            -- print('treeD: (' .. treeD.row .. ',' .. treeD.col ..')')
+                        end
+                    else
+                        -- print('\trequired tree OB')
+                        -- print('treeC: (' .. treeC.row .. ',' .. treeC.col .. ')')
+                        -- print('treeD: (' .. treeD.row .. ',' .. treeD.col ..')')
+                    end
+                else
+                    --treeB disqualified square
+                end
+            end
+        end
+        -- **************
     end
 end
 
@@ -376,7 +464,7 @@ print('TIME: ' .. (os.clock()- timeStart)*1000 .. 'ms') -- around  7.7ms on aver
 print('PART 2')
 print('	squares: ' .. squares)
 print('	rot squares: ' .. rotated_squares)
-print('	total: ' .. (squares + rotated_squares)) --443.. too low ? don't know hwy
+print('	total: ' .. (squares + rotated_squares)) --1880
 -- i am under counting the example?
 
 
