@@ -4099,6 +4099,9 @@ print('==============')
 
 
 data = string.gsub(puzzle_input,'\n','')
+tstart = os.clock()
 ans = part2(data)
+tend = os.clock()
 print('FINAL ANSWER: ' .. ans) -- 1738
+print('TIME: ' .. (tend-tstart)*1000 .. 'ms')
 
