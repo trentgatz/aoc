@@ -1,0 +1,16 @@
+-- day 4 part 2
+-- reattempting after some observations
+-- 1. any leading question marks can be skipped with the final answer shfited
+--      to account for them
+-- 2. denote question mark postionis wiht some place holder, back fill with the 
+--      correct answer when known
+-- 3. count how many cycles (modulo) the answer makes it through. copy paste to 
+--      fill with the "correct" values.
+--
+--
+local function part2(barcode)
+    -- skip to first non question mark
+    barcode = "?????r"
+    nLeadingQ = string.find(barcode, "[r,o,y,g,b,v]")
+end
+

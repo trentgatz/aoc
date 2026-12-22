@@ -1,6 +1,7 @@
--- day 4
+-- day 4 part 2
+--
 puzzle_input = [[
-?yo
+]?yo
 ?rr??
 ?o??b
 ???r
@@ -4007,133 +4008,97 @@ y??y?g?
 ?b?
 ???
 ]]
+local function part2(barcode)
+    -- leading question marks don't matter, skip them
+    --barcode = '????r'
+    local nLeadingQ = string.find(barcode, "[r,o,y,g,b,v]")
+    --print(string.sub(barcode, nLeadingQ-1, nLeadingQ-1))
 
-data =[[
-rgbrgbrgbr
-?rv
-o??v???y
-??bg?v??
-??b?????
-???
-]]
-
-
-wildcard = "?"
-
-local function Tree(v,c)
-    local node = {
-        char=v,
-        active = true, -- was the branch deemed NOT a solution
-        parent=nil,
-        children = c or {},
-        depth = 0
-    }
-
-    for _, child in ipairs(node.children) do
-        child.parent = node
+    -- trival case of all question marks
+    if nLeadingQ == nil then
+        -- ONLY question marks
+        return 1
+    else
+        -- otherwise, subtract 1 to
+        -- can't remember why i did this, necessary?
+        --nLeadingQ = nLeadingQ - 1
     end
-    return node
-end
+    -- code without ANY leading or trailing values
+    local temp_code = string.sub(barcode, nLeadingQ)
 
 
-local function add_list_of_children(parent)
-    local list = {'r', 'o', 'y', 'g', 'b', 'v'}
-    for _, v in ipairs(list) do
-        local child = Tree()
-        table.insert(parent.children, child)
-        child.parent = parent
-        child.char = parent.char .. v
-        child.depth = parent.depth+1
+    -- temp_code --> modified barcode that actually needs solved
+    -- solution --> what I think the answer is 
+    --
+    --
+    local function string_replace(str, i, char)
+        return string.sub(str, 1, i-1) .. char .. string.sub(str, i+1)
     end
-end
--- =============================================================================
+    -- maximum solution length == length of temp_code
+    -- print('Solving Code: ' .. barcode)
+    -- print('Reduced Code: ' .. temp_code)
+    for i = 1, string.len(temp_code) do
+        local solution = string.sub(temp_code, 1, i)
+        local pos = 1
+        local solutionIsValid = true 
 
-local function process_barcode(barcode)
-    local t = Tree('')
-    local queue = {t}
+        -- print('\tCurrent Solution: ' .. solution)
 
-    while #queue > 0 do
-        local node = table.remove(queue,1) -- first in, first out
-        add_list_of_children(node, possible_instructions)
-        local children = node.children
+        -- iterate throuhg each char in temp_code to validate solution
+        local code_position = 0
+        for char in string.gmatch(temp_code, '.') do
+            code_position = code_position + 1
+            -- track position in the solution cycle
+            -- guess is the current guessed value
+            pos = ((code_position-1) % string.len(solution)) + 1
+            local guess = string.sub(solution, pos, pos)
 
-        for _, child in ipairs(children) do 
-            -- idk how to walk from tree head to node? just gonna store the whole path in each node w/e
-            -- could build the string backwards? #TODO --> future improvement if I ever figure this otu
-            -- do processing to see if this is a good fit
-            -- set the 
-            local score = instruction_set_score(child.char, barcode)
-            if score == string.len(barcode) then
-                --print('SOLUTION FOUND') 
-                return child.char
-            elseif score < child.depth then
-                child.active = false
-            else
-                table.insert(queue, child)
+            -- update solution with new information during the cycle
+            if char ~= "?" and guess == "?" then
+                solution = string_replace(solution, pos, char)
+
+            -- solution was too short
+            elseif (char ~= guess) and (char ~= "?") then 
+                solutionIsValid = false 
+                break 
             end
+
+
+        end
+        if solutionIsValid then
+            -- print('======================')
+            -- print('======================')
+            -- print('\tSOLVED')
+            -- print('\tSolution: ' .. solution)
+            -- print('\tSolution Length: ' .. string.len(solution))
+            -- print('======================')
+            -- print('======================')
+            return string.len(solution)
         end
     end
 end
-function instruction_set_score(instruction_set, barcode)
-    -- can this instruction set recreate this barcode
-    i = 1
-    for digit in string.gmatch(barcode, '.') do
-        -- if instruction_set is empty, instruction == nil, OK
-        pos = ((i-1) % #instruction_set)+1
-        instruction = string.sub(instruction_set, pos,pos)
-        if DEBUG then
 
-            print('solution: ' .. tostring(instruction) .. ' | barcode: ' .. digit)
-        end
-        if (digit ~= instruction) and (digit ~= wildcard) then
-            return i-1
-        end
-        i=i+1
-    end
 
-    return i-1 
+print('==============')
+print(' === PART 1 === ' )
+print('==============')
+local i = 0
+local solution = 0
+for row in string.gmatch(puzzle_input, '[^\n]+') do
+    local this_solution = part2(row)
+    solution = solution + this_solution
 end
 
-function is_valid_instruction_set(instruction_set, barcode)
-    score = instruction_set_score(instruction_set, barcode)
-    if score == string.len(barcode) then return true else return false end
-end
-
-function batch_process(data, func)
-    local score = 0
-    for row in string.gmatch(data, '[^\n]+') do
-        local ans = func(row) 
-        score = score+string.len(ans)
-    end
-    return score
-end
-
-function process_part2(data,func)
-    local score = 0
-
-    input = string.gsub(data, '\n','')
-    return func(input)
-end
+print(solution) -- 7918
 
 
-data = [[
-rgbrgbrgbr
-?rv
-o??v???y
-??bg?v??
-??b?????
-???
-]]
+print('\n\n\n\n\n')
+print('==============')
+print(' === PART 2 === ' )
+print('==============')
 
-data = puzzle_input
-print('part 1')
-print(batch_process(data, process_barcode)) -- 7918
 
-print('part 2')
-print(process_part2(data, process_barcode))
--- barcode = 'o??v???y'
--- instruction_set = 'ovyvo'
---
---
-a = 'abbbb\na\na\na\na\na\na'
-print(string.gsub(a,'\n',''))
+data = string.gsub(puzzle_input,'\n','')
+ans = part2(data)
+print('FINAL ANSWER: ' .. ans) -- 1738
+
