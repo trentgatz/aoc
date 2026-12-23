@@ -1808,29 +1808,39 @@ local function findCenter(start, adjList, corners, edges, center_depth)
                 -- end
 
     print('\nBEGINNING SEARCH')
+    print('Starting Node: ' .. start)
+    print('Starting Queue: ')
+    for x, v in pairs(queue) do print('\t' .. x .. '  ' .. v) end --> am I accessing the qeueu values right? .. YES, .. "this node is" proves I am getting the number expected
     print('===========================')
+
+
+    -- I am seeing WAAAAAAAAY more than 3 checks per path depth
+    -- I feel certain that only 3 checks per depth should be required, what is causing more items to build up in the queu?
     while #queue > 0 do
         print('Current Path Length: ' .. #path)
         local node = table.remove(queue, 1) -- first in, first out
+        --print('this node is: ' .. node)
         local neighbors = adjList[node]
 
         -- check out neighbhors of current node
+        
+        local good_neighbors = 0
         for n, _ in pairs(neighbors) do 
-            local good_neighbors = 0
             if corners[n] or edges[n] or bad_nodes[n] then
                 -- cannot be the next step
                 -- add node to list & continue
                 bad_nodes[node] = true
-                break
+                --> break --> p sure this is required
             else
                 -- add node to search queue
                 table.insert(queue, n)
                 good_neighbors = good_neighbors + 1
             end
-            -- if we find a node which has 3 neighbors that are all good, we can add it to our path
-            if good_neighbors == 3 then
-                table.insert(path, node)
-            end
+        end
+        -- if we find a node which has 3 neighbors that are all good, we can add it to our path
+        if good_neighbors == 3 then
+            print('found a node on the path')
+            table.insert(path, node)
         end
 
 
@@ -1915,7 +1925,7 @@ grid:report()
 
 
 
-print('PART 1: ' .. findCenter(grid.mid, adjList, corners, edges, grid.center_depth))
+print('PART 1: ' .. tostring(findCenter(grid.mid, adjList, corners, edges, grid.center_depth)))
 
 -- getting that inital grid size is 1680... that doesn't really make any sense
 -- it must be ODD by odd to have an exact center
