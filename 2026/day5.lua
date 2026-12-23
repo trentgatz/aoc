@@ -87,6 +87,13 @@ Part 2 guesses:
     7. / does nothing if screen = 0
     8. replace does nothing if pressed repeatedly (only first operation can be meaningful)
     9. replace does nothing if all digits are already the same
+
+
+
+PART 2 NEW INFORMATION:
+    1. IF a button would make a number exceed 9999, it does nothing
+    2. mis read the question for part 2.... you may have ANY number of button presses
+    ---> 
 --]]
 
 -- the functions
@@ -224,7 +231,12 @@ function Tree()
         end,
         set_result = function(self, result)
             -- upon setting own result, update the global table of all results
-            self.result = result
+            -- 4 digit protection, day 2
+            if string.len(result) > 3 then
+                self.result = self.parent.result
+            else
+                self.result = result
+            end
             table.insert(all_results, result)
             -- will already be true if seen before, no big deal
             --print('the result is : ' .. result)
@@ -244,30 +256,107 @@ buttons = input2functions(puzzle_input)
 
 
 -- BUILD out and execute tree
-t = Tree()
-t:add_layer(buttons) -- depth = 1
-for _, node in pairs(t.children) do
-    node:add_layer(buttons) -- depth == 2
-    for _, sub_node in pairs(node.children) do
-        sub_node:add_layer(buttons) -- depth == 3
-        for _, deepest_node in pairs(sub_node.children) do
-            deepest_node:execute()
+local function part1(buttons)
+    t = Tree()
+    t:add_layer(buttons) -- depth = 1
+    for _, node in pairs(t.children) do
+        node:add_layer(buttons) -- depth == 2
+        for _, sub_node in pairs(node.children) do
+            sub_node:add_layer(buttons) -- depth == 3
+            for _, deepest_node in pairs(sub_node.children) do
+                deepest_node:add_layer(buttons) -- depth == 4
+                for _, last in pairs(deepest_node.children) do
+                    last:execute()
+                end
+            end
         end
     end
 end
 
+-- function Graph()
+--     return {
+--         value = '0',
+--         fnc = nil,
+--
+--
+--     }
+-- end
+--part 2
+local function part2(buttons)
+    -- find all possbile answers
+
+    --start with a single node
+    -- t = Tree()
+    -- t:execute()
+    --
+    -- node_queue = { t }
+    node_queue = {"0"}
+    visited = {} -- unique numbers seen
+    seen = {}
+    seen["0"] = true
+    -- for each NUMBER I see, need to try all buttons
+    -- I made a tree for part1, but part 2 is more of a graph
+    -- maybe even simpler?
+    -- will need to remember that a given number has been seen?
+
+    while #node_queue > 0 do
+        node = table.remove(node_queue)
+        fnc_queue = { unpack(buttons) }
+
+        while #fnc_queue > 0 do
+            fnc = table.remove(fnc_queue)
+            output = fnc(node)
+
+            if string.len(output) > 4 then
+                output = node
+            end
+
+            seen[output] = true
+            if visited[output] == nil then
+                table.insert(node_queue, output)
+            end
+        end
+        visited[node] = true
+    end
+
+    -- puzzle output
+    local sum = 0
+    i = 0
+    for x, _ in pairs(seen) do
+        i = i+1
+        sum = sum + x
+    end
+    print('total numbers seen: ' .. i )
+    return sum
+end
+
+print('part2 answer')
+print(part2(buttons))
 
 
--- View results
-count = 0
-for _ in pairs(unique_results) do count = count+1 end
-print('part 1: ' .. count .. ' unique answers')
--- print(' all answers:')
--- for _, x in pairs(all_results) do print(x) end
-count = 0
-for _, x in pairs(all_results) do count=count+1 end
-print('total answeers: ' .. count)
-
-part1=0
-for k, _ in pairs(unique_results) do part1 = part1+tonumber(k) end
-print('Part 1: ' .. part1) -- 23,169
+--
+-- -- View results
+-- count = 0
+-- for _ in pairs(unique_results) do count = count+1 end
+-- print('part 1: ' .. count .. ' unique answers')
+-- -- print(' all answers:')
+-- -- for _, x in pairs(all_results) do print(x) end
+-- count = 0
+-- for _, x in pairs(all_results) do count=count+1 end
+-- print('total answeers: ' .. count)
+-- -- for part 1, total answers = 
+-- -- 1+9+9^2+9^3 = 820
+-- -- for part 2, infinite number of "all_results"
+-- -- --> can press any arbitrary sequence of the buttons
+--
+-- part1=0
+-- for k, _ in pairs(unique_results) do part1 = part1+tonumber(k) end
+-- print('Part 1: ' .. part1) -- 23,691
+-- print('Part 2: ' .. part1) -- 762,598 --> answer TOO low (457 unique results)
+--
+--
+-- -- with ANY number of button presses, need to find a way to detect cycles in the reuslts?
+-- --
+-- --
+-- -- do we start with the list of all numbers (0--> 9999) and try to recreate them?)
+--
