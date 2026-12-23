@@ -1587,6 +1587,8 @@ puzzle_input = [[
 
 local function str2AdjList(input)
     local adjList = {}
+    
+    local unique_nodes = {}
 
     -- process each partial adjacency list
     for row in string.gmatch(input, '[^\n]+') do
@@ -1613,9 +1615,11 @@ local function str2AdjList(input)
             -- initialize numbers in list
             if adjList[node] == nil then
                 adjList[node] = {}
+                table.insert(unique_nodes, node)
             end
             if adjList[this_neighbor] == nil then
                 adjList[this_neighbor] = {}
+                table.insert(unique_nodes, this_neighbor)
             end
 
             -- append numbers to list
@@ -1623,6 +1627,11 @@ local function str2AdjList(input)
             adjList[this_neighbor][node] = true  
         end
     end
+
+    print('unique nodes : ' .. #unique_nodes) --> this reports 1681
+    table.sort(unique_nodes)
+    for i, n in ipairs(unique_nodes) do print(n) end
+    print('\n\n\n\n\n====================')
     return adjList
 end
 
@@ -1661,7 +1670,7 @@ local function sortNodes(adjList)
     return corners, edges, size
 end
 
-local function findMidpoint(adjList, corners, edges)
+local function findMidpoint(adjList, corners, edges, num_nodes)
 -- find midpoint of 1 dimensions
 -- don't want to assume square. will need to go all the way from one corner to another
 -- along the way, save off all the points which are connected to edges (this
@@ -1713,13 +1722,14 @@ local function findMidpoint(adjList, corners, edges)
     end
     -- add final node to list
     visited[node] = width
+    width = width-2
 
 
 
     -- clean up, remove the edge attached to the center from the "bad nodes" list
     -- we now know this is the correct first step
 
-    local mid_node_pos = (width+1)/2 
+    local mid_node_pos = (width-1)/2 
     local mid_node = nil
     for node, order in pairs(visited) do
         -- print(node .. ' | ' .. order)
@@ -1739,9 +1749,9 @@ local function findMidpoint(adjList, corners, edges)
     local grid = {
         mid = mid_node,
         w = width,
-        h = #adjList/width,
+        h = num_nodes/width,
         center = nil,
-        center_depth = (#adjList/width+1)/2,
+        center_depth = (num_nodes/width+1)/2,
         report = function(self)
             print('\nGrid Report: ')
             print('===============')
@@ -1877,7 +1887,8 @@ corners, edges, size = sortNodes(adjList)
 count = 0
 for a, _ in pairs(adjList) do count = count + 1 end
 print('Total nodes: ' .. count) -- this reports 1681, #adjList reports 1680....
-                                -- using number of edges / corners says 1591 = 37 * 43
+                                -- using number of edges / corners says 1591 = 37 * 43... why would # be differnet?
+num_nodes= count
 
 
 -- verify all corners are found (only 4) confident representation is correct)
@@ -1898,7 +1909,7 @@ print('number of edges: ' .. count)
 
 
 print('-----')
-grid = findMidpoint(adjList, corners, edges)
+grid = findMidpoint(adjList, corners, edges, num_nodes)
 grid:report()
 
 
@@ -1909,3 +1920,24 @@ print('PART 1: ' .. findCenter(grid.mid, adjList, corners, edges, grid.center_de
 -- getting that inital grid size is 1680... that doesn't really make any sense
 -- it must be ODD by odd to have an exact center
 -- I found that all nodes had either 2,3, or 4 connections
+-- i don't understand how this is possible, certainly finding exactly 1681 unique points in the list....
+-- with only 3 does it have some shape like this:
+--
+--      X   X   X   X   X       
+-- X    X   X   X   X   X   X       --> this row and above cannot be the case, would see more than 4 corners
+-- X    X   X   X   X   X   X    
+-- X    X   X   X   X   X   X    
+-- X    X   X   X   X   X   X    
+-- X    X   X   X   X   X   X    
+-- X    X   X   X   X   X   X    
+-- X    X   X   X   X   X   X   X   --> this cannoot be the case, would see more than 4 corners
+--                          X   X
+--
+-- PROBLEM STATEMENTS SAYS;
+-- THE LIGHTING SYSTEM IS A LARGE, SQUARE GRID OF LIGHTS
+-- i am seeing 1680 unique lights
+-- --> does not have a clean square root
+-- 40^2 = 1600
+-- 41^2 = 1681
+--
+--
