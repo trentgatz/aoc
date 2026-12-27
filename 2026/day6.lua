@@ -1705,7 +1705,7 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
             if corners[n] then
                 -- is a corner node
                 nextNode = n
-            elseif edges[n] and visited[n]==nil then
+            elseif edges[n] and n ~=visited[#visited] then
                 -- is an un-visited edge node
                 nextNode = n
             else
@@ -1715,15 +1715,22 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
         end
 
         -- for visited, I both want to know the order & be able to easily index
+        -- just use #visited. think this is a bug
+        table.insert(visited, node)
         visited[node] = width -- index of visited 
         node = nextNode
         width = width + 1
         -- print('\tCurrent Node: ' .. node)
     end
     -- add final node to list
-    visited[node] = width
+    table.insert(visited, node)
     width = width-2
 
+    -- local count = 0
+    --for x, _ in pairs(visited) do count=count+1 end
+    print('total visited nodes: ' .. #visited)
+    print('The corner to corner path was:')
+    for _, n in ipairs(visited) do print('\t' .. n) end
 
 
     -- clean up, remove the edge attached to the center from the "bad nodes" list
@@ -1731,6 +1738,7 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
 
     local mid_node_pos = (width-1)/2 
     local mid_node = nil
+
     for node, order in pairs(visited) do
         -- print(node .. ' | ' .. order)
         if order == mid_node_pos then
@@ -1774,6 +1782,7 @@ local function findCenter(start, adjList, corners, edges, center_depth)
     
     local bad_nodes = {} -- nodes not to consider
     local path = {} 
+    table.insert(path, start)
     
 
     -- Initialize queue with start node's neighbors
@@ -1791,86 +1800,83 @@ local function findCenter(start, adjList, corners, edges, center_depth)
 
     -- handle case of a 3x3
     if #adjList == 9 then print('3x3 grid') return table.remove(queue) end
-                --
-                -- -- # do I need to build a tree to make it easier to know depth?
-                -- -- unclear to me when I would add a node to the path
-                -- while #path < center_depth do
-                --     local node = adjList[path(#path)] --> current node is last item on the path
-                --
-                --     -- search all neighbors, find the one good path
-                --     for n, _ in pairs(neighbors) do
-                --         if corners[n] or edges[n] or bad_nodes[n] then
-                --             -- cannot be next step in path
-                --         else
-                --             table.insert(path, node)
-                --         end
-                --     end
-                -- end
+
 
     print('\nBEGINNING SEARCH')
     print('Starting Node: ' .. start)
     print('Starting Queue: ')
     for x, v in pairs(queue) do print('\t' .. x .. '  ' .. v) end --> am I accessing the qeueu values right? .. YES, .. "this node is" proves I am getting the number expected
+    print('Target Depth: ' .. center_depth)
     print('===========================')
 
 
+    -- #TODO fix me here
     -- I am seeing WAAAAAAAAY more than 3 checks per path depth
     -- I feel certain that only 3 checks per depth should be required, what is causing more items to build up in the queu?
+    -- potential improvements, If I find the "next" node, I can automatically
+    -- say that the other 2 are in the bad node list (items in the queue)
+    -- #TODO: how is the queue ever getting to 5 elements? doesn't make sense 
+    -- --> i'm not doing any actual evaluation of the node itself, only its neighbors?
+    --
+    --
+    -- ISSUES:
+    -- - queue is getting duplicate values
+    -- - nodes which are known edges are being added to the queue?
+    -- - we're still adding the "last" known node back to the queue
+    local debug = false
     while #queue > 0 do
-        print('Current Path Length: ' .. #path)
         local node = table.remove(queue, 1) -- first in, first out
+        if debug then
+            print('Current Path Length: ' .. #path)
+            print('Evaluating Node: ' .. node)
+            print('\tQueue Size: ' .. #queue)
+            print('\tPrevious Path Node: ' .. path[#path])
+        end
         --print('this node is: ' .. node)
         local neighbors = adjList[node]
-
-        -- check out neighbhors of current node
         
-        local good_neighbors = 0
-        for n, _ in pairs(neighbors) do 
-            if corners[n] or edges[n] or bad_nodes[n] then
-                -- cannot be the next step
-                -- add node to list & continue
-                bad_nodes[node] = true
-                --> break --> p sure this is required
-            else
-                -- add node to search queue
-                table.insert(queue, n)
-                good_neighbors = good_neighbors + 1
+        -- 1. is the current node an edge, corner, or bad_node?
+        --      --> add all neighbors to the exclusion list
+        --      --> EXCEPT the most recent node added to the path, known good
+        if corners[node] or edges[node] or bad_nodes[node] then
+            if debug then
+                print('\t\tCurrent node is corner, edge, or bad node')
             end
-        end
-        -- if we find a node which has 3 neighbors that are all good, we can add it to our path
-        if good_neighbors == 3 then
-            print('found a node on the path')
+            for n, _ in pairs(neighbors) do 
+                if n ~= path[#path] then
+                    bad_nodes[n] = true
+                end
+            end
+        -- 2. in this case, node is known good.
+        ---     --> add all neighbors to the queue (EXCEPT last item on the path)
+            --- --> add this node to the path
+            ---
+        else
+            if debug then
+                print('\t\tCurrent node is being added to path')
+            end
+            for n, _ in pairs(neighbors) do
+                if n~=path[#path] then
+                    if debug then
+                        print('\t\t\tAppending queue with: ' .. n)
+                    end 
+                    table.insert(queue, n)
+                end
+            end
             table.insert(path, node)
         end
+        --io.read() --> pause for debugging
 
-
-        -- Success condition(s):
-        --  reach required depth & have one 1 valid path remaining?
-        --  required depth == 3
-        --      at that depth, must have NO "bad node" neighbors"?
-        --      --> not true
-        --      not sure how to differentiate between the !
-        --      find depth + 1, then go backards
-        --  trivial cases of 1x1 & 3x3 make things difficult as you can't really go + 1
-        --      in those cases, can know you're "done" when the queue is emptyh
-        --
-        --
-        --      WE CAN BE SURE EARLY, an item on the path will add 3 neighbors to the queue
-        --
-        --  ?   x   1   x   ?   
-        --  ?   !   2   !   ?   
-        --  ?   4   3   4   ?   
-        --  ?   ?   4   ?   ?   
-        --  ?   ?   ?   ?   ?   
-        -- when 1 is active, queue has 3 items
-
-        -- when path is a
-        if #path == depth then
+        if #path == center_depth then
+            print('path length == center_depth')
             break
         end
     end
 
-
+    print('Path Length: ' .. #path)
+    print('The Path is: ' )
+    for i, v in ipairs(path) do print('\t' .. v) end
+    
     return path[#path]
 end
 
@@ -1906,6 +1912,7 @@ num_nodes= count
 count = 0
 for corner, _ in pairs(corners) do count = count+1 end
 print('number of corners: ' .. count)
+for corner, _ in pairs(corners) do print('\t' .. corner) end
 
 count = 0
 for edge, _ in pairs(edges) do count=count+1 end
@@ -1925,6 +1932,7 @@ grid:report()
 
 
 
+-- 806 is too high
 print('PART 1: ' .. tostring(findCenter(grid.mid, adjList, corners, edges, grid.center_depth)))
 
 -- getting that inital grid size is 1680... that doesn't really make any sense
