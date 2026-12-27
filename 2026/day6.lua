@@ -1733,6 +1733,7 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
     -- they're going to get removed so quick anyway, 2 passes
 
     local grid = {
+        path = visited,
         mid = mid_node,
         w = width,
         h = num_nodes/width,
@@ -1834,7 +1835,7 @@ local function findCenter(start, adjList, corners, edges, center_depth)
     print('The Path is: ' )
     for i, v in ipairs(path) do print('\t' .. v) end
     
-    return path[#path]
+    return path[#path], path
 end
 --
 -- puzzle_input = [[
@@ -1867,3 +1868,244 @@ grid:report()
 -- > looks like midnode should be 1566
 -- ans: 246
 print('PART 1: ' .. tostring(findCenter(grid.mid, adjList, corners, edges, grid.center_depth)))
+
+
+---------------- part 2
+--welp, think I need to build the full grid out now
+-- puzzle provides the coordinates of 3 points, but I think that 2 are sufficent
+-- the only way I see to do less than the full grid is to at least build it out until I see
+-- 2026 and 2 of [1,2,3]. Think it makes the most sense to just build the full grid
+-- possible poerations I see:
+--  translation     (align first point to its coordinates with x, y offset)
+--  rotation        (align second point by rotating the matrix about the first point) 
+--      - must be 90, 180, or 270 deg
+--
+--
+-- 1. convert adjacency list into table
+-- 2 find offset for (1)
+-- 3. rotate so (2) is correct
+-- 4. verify (3) is correct
+-- 5. give position of 2026
+
+
+-- Repeat the findCenter with depth == width?, could potentially reconstruct the whole grid this way
+-- vary start nodes, like with findMidpoint)
+
+-- building the table
+    -- uses similar logic from findMidpoint to traverse from any corner to another cornerW.
+    -- --> treated as first column of data
+    -- for each node in this path, uses findCenter logic to build the row until we hit the opposite end
+    -- --> findCenter normally stops if it hits an edge, but last item in the row will certainly be an edge
+    -- --> could stil use
+--
+
+-- use the midpoint finding path as column 1
+--
+--
+--
+
+function Node(num)
+    return {
+        in_nodes = {},
+        out_nodes = {},
+        x = nil,
+        y = nil,
+        num = num,
+        add_edge = function(self, node)
+            --> edges must only be one directional. do NOT add the edge if 
+            --  the new node is already in the parent node's out_nodes list
+            local doAdd = true
+            for _, n in ipairs(self.in_nodes) do
+                if n == node then doAdd = false end
+            end
+            if doAdd then
+                --print('Adding edge: ' .. self.num .. ' --> ' .. node.num)
+                table.insert(self.out_nodes, node)
+                table.insert(node.in_nodes, self)
+
+
+            else
+                --print('cannot add')
+            end
+
+
+            return doAdd
+        end,
+        calc_coords = function(self)
+            if #self.in_nodes ==2 then
+                --print('\tThis node has 2 in-nodes')
+                -- this will fail if nil, add check if necessary
+                self.x = math.max(self.in_nodes[1].x, self.in_nodes[2].x)
+                self.y = math.max(self.in_nodes[1].y, self.in_nodes[2].y)
+
+            -- this handles the top and left edges of the matrix 
+            elseif #self.in_nodes == 1 then
+                --print('\tThis node has 1 in-node')
+                if self.in_nodes[1].x == 1 then
+                    self.x = 1
+                    self.y = self.in_nodes[1].y+1
+                elseif self.in_nodes[1].y == 1 then
+                    self.x = self.in_nodes[1].x+1
+                    self.y = 1
+                else
+                    print('impossibly defined edge')
+                end
+            else
+                print('impossible number of in_nodes')
+            end
+        end,
+        print = function(self)
+            print('\tx: ' .. tostring(self.x))
+            print('\ty: ' .. tostring(self.y))
+            print('\tnum: ' .. tostring(self.num)) 
+        end
+    }
+end
+
+
+all_nodes= {}
+local function get_node(num)
+    if all_nodes[num] == nil then
+        local n = Node(num)
+        all_nodes[num] = n
+        return n
+    else
+        return all_nodes[num]
+    end
+end
+
+
+-- test cases to make sure adding edges is working... it is
+-- a = Node(5)
+-- b = Node(7)
+-- c = Node(9)
+-- a:add_edge(b)
+-- c:add_edge(b)
+
+-- seems to work exactly like I would anticipate
+-- for _, n in ipairs(b.in_nodes) do print(n.num) end
+-- print(#b.in_nodes)
+
+local function part2(adjList, corners, edges, N)
+    -- N ==> width of square
+    -- start at any corner, assume this is (1,1)
+    local start = next(corners)
+    local startNode = Node(start)
+    startNode.out = adjList[start]
+    startNode.x = 1
+    startNode.y = 1
+
+    -- we know we have a square matrix, MxM. Store as an array
+    -- indicies 1->N == row 1, N+1->2N == row 2, ect.
+    -- M[(r-1)*N+c] --> method of indexing
+
+    -- initialize matrix with starting corner at (1,1)
+    local M = {}
+    local seen = {}
+    print('********')
+    print("Starting with node: " .. startNode.num)
+    seen[startNode.num] = true
+    M[1] = startNode.num
+
+
+    local M= {}
+    M[1] = 5
+    print(M[2] == nil)
+
+    -- Initialize Queue with neighbors of starting node
+    local queue = {}
+    for num, _ in pairs(adjList[startNode.num]) do 
+        local this_node = get_node(num)
+        startNode:add_edge(this_node)
+        table.insert(queue, this_node)
+        seen[this_node.num] = true
+    end
+
+    print("queue size: " .. #queue)
+    --print(adjList[startNode.num])
+    local first2 = 0
+    local iters = 0
+    while #queue > 0 do
+        local node = table.remove(queue,1) -- first in, first out
+        -- print("Processing: " .. node.num)
+        -- print("\tIn-nodes: ")
+        -- for _, x in ipairs(node.in_nodes) do print('\t' .. x.num) end
+        seen[node.num] = true --> this might be redundant? not sure
+
+        -- handle first edges. arbitrarily select one to by X and one to be Y
+        if first2 < 2 then
+            if M[2] == nil then
+                M[2] = node.num
+                --print('adding M[2] ' .. tostring(node.num))
+                node.x = 2
+                node.y = 1
+            else
+                M[(2-1)*N+1] = node.num
+                --print('adding other M[..]')
+                node.y = 2
+                node.x = 1
+            end
+            first2 = first2+1
+        else
+            node:calc_coords()
+        end
+
+
+        -- update queue with next to be assessed values
+        for num, _ in pairs(adjList[node.num]) do
+            local this_node = get_node(num)
+            local wasAdded = node:add_edge(this_node)
+            if wasAdded and (seen[num] == nil) then
+                --print('able to add: ' .. num)
+                --print('\tAdding to queue: ' .. num)
+                table.insert(queue, this_node)
+                seen[this_node.num] = true --> was added check is probably pointless. seen should be all that matters
+            end
+        end
+        -- set this value in M
+        -- to change Y is to change the row
+        -- M[(y-1)*N + x)
+        --
+        --node:print()
+        -- maximum possible x or y should only be 41
+        -- print('Position: (' .. node.x .. ', ' .. node.y .. ')')
+        -- print('Value: ' .. node.num)
+        -- print('Index: ' .. (node.y-1)*N + node.x)
+        -- print("\n")
+        M[(node.y-1)*N + node.x] = node.num
+
+        -- iters = iters+1
+        -- if iters > 5 then os.exit() end
+    end
+    return M
+end
+
+
+          
+print('PART 2\n')
+M = part2(adjList, corners, edges, grid.w)
+
+
+--issues without output M
+-- --> starting node is missing?
+-- --> "5" is just above everything else?
+
+
+--pretty print out of the whole grid
+print('Length of M: ' .. #M)
+--print("N is " .. grid.w) --> 41
+print('**********************************************')
+io.write('ROW: ')
+for i, num in ipairs(M) do
+    if (i-1)%grid.w == 0 then 
+        io.write(string.format('%-5d', num) .. '\n')
+        io.write("ROW: ")
+    else
+        io.write(string.format('%-5d', num) .. ',')
+    end
+end
+io.write("\n")
+print('**********************************************')
+
+print('Center value (should be 246)')
+print(M[(21-1)*41+41])
