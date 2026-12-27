@@ -1630,8 +1630,8 @@ local function str2AdjList(input)
 
     print('unique nodes : ' .. #unique_nodes) --> this reports 1681
     table.sort(unique_nodes)
-    for i, n in ipairs(unique_nodes) do print(n) end
-    print('\n\n\n\n\n====================')
+    -- for i, n in ipairs(unique_nodes) do print(n) end
+    -- print('\n\n\n\n\n====================')
     return adjList
 end
 
@@ -1642,15 +1642,6 @@ local function sortNodes(adjList)
     local edges = {}
     local size = 0
 
-
-    -- so we have a list like
-    -- a = {
-    --  [1] = true,
-    --  [5] = true
-    --  }
-    --  cannot use ipairs, that will only see 1
-    --  use pairs, get k, v
-    
     for node, _ in pairs(adjList) do -- node is just a number (node number)
         local i =0
 
@@ -1676,24 +1667,20 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
 -- along the way, save off all the points which are connected to edges (this
 --      will indicate a bad path toward the center
 
-    local edge_adjacent_nodes = {}
     local start = next(corners) -- just get any corner
     --
     -- continue until we find a second unique node
-    local width = 1
-    local node = start
+    local node = start --> start node as any neighbor of the first ocrner
+
+    node = next(adjList[node])
     local nextNode = 1
     local neighbors = {}
-
 
     -- index of visited: node number
     --  - value of visited: order in which it was found
     local visited = {} -- make sure we keep moving in the correct direction
-
-    -- #TODO: feels like some of this information could've been determined when
-    --        creating the adjList. at the least, probably make methods of adjList
-    --
-    --
+    --> pre-populate with start node
+    table.insert(visited, start)
 
     while corners[node] == nil or node == start do
         -- step from current node to next edge node
@@ -1708,9 +1695,6 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
             elseif edges[n] and n ~=visited[#visited] then
                 -- is an un-visited edge node
                 nextNode = n
-            else
-                -- is a center node
-                edge_adjacent_nodes[n] = true
             end
         end
 
@@ -1719,33 +1703,27 @@ local function findMidpoint(adjList, corners, edges, num_nodes)
         table.insert(visited, node)
         visited[node] = width -- index of visited 
         node = nextNode
-        width = width + 1
         -- print('\tCurrent Node: ' .. node)
     end
     -- add final node to list
     table.insert(visited, node)
-    width = width-2
+    local width = #visited
+    print('--> width is: ' .. width)
 
-    -- local count = 0
-    --for x, _ in pairs(visited) do count=count+1 end
-    print('total visited nodes: ' .. #visited)
-    print('The corner to corner path was:')
-    for _, n in ipairs(visited) do print('\t' .. n) end
+    for _, n in ipairs(visited) do 
+        local str = ''
+        if edges[n] then str = ' edge'
+        elseif corners[n] then str = 'corner'
+        else str = 'how?'
+        end
+        print('\t' .. n .. ' --> ' .. str) 
+    end
 
 
     -- clean up, remove the edge attached to the center from the "bad nodes" list
     -- we now know this is the correct first step
 
-    local mid_node_pos = (width-1)/2 
-    local mid_node = nil
-
-    for node, order in pairs(visited) do
-        -- print(node .. ' | ' .. order)
-        if order == mid_node_pos then
-            mid_node = node
-            break
-        end
-    end
+    local mid_node = visited[(#visited-1)/2+1]
     print('\nMidpoint Summary:')
     print('============================')
     print('Grid Width: ' .. width)
@@ -1776,14 +1754,9 @@ end
 
 
 local function findCenter(start, adjList, corners, edges, center_depth)
-
-    -- depth: once we've reached a path this long, and are at a node without any "bad" neighbors,
-    --          we're done
-    
     local bad_nodes = {} -- nodes not to consider
     local path = {} 
     table.insert(path, start)
-    
 
     -- Initialize queue with start node's neighbors
     local queue = {}
@@ -1805,24 +1778,9 @@ local function findCenter(start, adjList, corners, edges, center_depth)
     print('\nBEGINNING SEARCH')
     print('Starting Node: ' .. start)
     print('Starting Queue: ')
-    for x, v in pairs(queue) do print('\t' .. x .. '  ' .. v) end --> am I accessing the qeueu values right? .. YES, .. "this node is" proves I am getting the number expected
     print('Target Depth: ' .. center_depth)
     print('===========================')
 
-
-    -- #TODO fix me here
-    -- I am seeing WAAAAAAAAY more than 3 checks per path depth
-    -- I feel certain that only 3 checks per depth should be required, what is causing more items to build up in the queu?
-    -- potential improvements, If I find the "next" node, I can automatically
-    -- say that the other 2 are in the bad node list (items in the queue)
-    -- #TODO: how is the queue ever getting to 5 elements? doesn't make sense 
-    -- --> i'm not doing any actual evaluation of the node itself, only its neighbors?
-    --
-    --
-    -- ISSUES:
-    -- - queue is getting duplicate values
-    -- - nodes which are known edges are being added to the queue?
-    -- - we're still adding the "last" known node back to the queue
     local debug = false
     while #queue > 0 do
         local node = table.remove(queue, 1) -- first in, first out
@@ -1850,7 +1808,6 @@ local function findCenter(start, adjList, corners, edges, center_depth)
         -- 2. in this case, node is known good.
         ---     --> add all neighbors to the queue (EXCEPT last item on the path)
             --- --> add this node to the path
-            ---
         else
             if debug then
                 print('\t\tCurrent node is being added to path')
@@ -1879,11 +1836,7 @@ local function findCenter(start, adjList, corners, edges, center_depth)
     
     return path[#path]
 end
-
-
-
-
-
+--
 -- puzzle_input = [[
 -- 7-8
 -- 6-9,8
@@ -1907,55 +1860,10 @@ print('Total nodes: ' .. count) -- this reports 1681, #adjList reports 1680....
 num_nodes= count
 
 
--- verify all corners are found (only 4) confident representation is correct)
-
-count = 0
-for corner, _ in pairs(corners) do count = count+1 end
-print('number of corners: ' .. count)
-for corner, _ in pairs(corners) do print('\t' .. corner) end
-
-count = 0
-for edge, _ in pairs(edges) do count=count+1 end
-print('number of edges: ' .. count)
-
---also verified all the values are being stored as strings (desired)
---for x, _ in pairs(adjList["6"]) do print(type(x)) end
--- print('corners')
--- print('edges')
--- for edge, _ in pairs(edges) do print(edge) end
-
-
 print('-----')
 grid = findMidpoint(adjList, corners, edges, num_nodes)
 grid:report()
 
-
-
-
--- 806 is too high
+-- > looks like midnode should be 1566
+-- ans: 246
 print('PART 1: ' .. tostring(findCenter(grid.mid, adjList, corners, edges, grid.center_depth)))
-
--- getting that inital grid size is 1680... that doesn't really make any sense
--- it must be ODD by odd to have an exact center
--- I found that all nodes had either 2,3, or 4 connections
--- i don't understand how this is possible, certainly finding exactly 1681 unique points in the list....
--- with only 3 does it have some shape like this:
---
---      X   X   X   X   X       
--- X    X   X   X   X   X   X       --> this row and above cannot be the case, would see more than 4 corners
--- X    X   X   X   X   X   X    
--- X    X   X   X   X   X   X    
--- X    X   X   X   X   X   X    
--- X    X   X   X   X   X   X    
--- X    X   X   X   X   X   X    
--- X    X   X   X   X   X   X   X   --> this cannoot be the case, would see more than 4 corners
---                          X   X
---
--- PROBLEM STATEMENTS SAYS;
--- THE LIGHTING SYSTEM IS A LARGE, SQUARE GRID OF LIGHTS
--- i am seeing 1680 unique lights
--- --> does not have a clean square root
--- 40^2 = 1600
--- 41^2 = 1681
---
---
