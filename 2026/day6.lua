@@ -1990,27 +1990,26 @@ local function part2(adjList, corners, edges, N)
     -- N ==> width of square
     -- start at any corner, assume this is (1,1)
     local start = next(corners)
-    local startNode = Node(start)
+    local startNode = get_node(start)
     startNode.out = adjList[start]
     startNode.x = 1
     startNode.y = 1
 
     -- we know we have a square matrix, MxM. Store as an array
     -- indicies 1->N == row 1, N+1->2N == row 2, ect.
-    -- M[(r-1)*N+c] --> method of indexing
+    -- M[(x-1)*N+y] --> method of indexing
 
     -- initialize matrix with starting corner at (1,1)
+    -- #TODO: give m a function to get, set indicies?
     local M = {}
+    local _used_indicies = {}
     local seen = {}
+    
     print('********')
     print("Starting with node: " .. startNode.num)
     seen[startNode.num] = true
     M[1] = startNode.num
-
-
-    local M= {}
-    M[1] = 5
-    print(M[2] == nil)
+    _used_indicies[1]=true
 
     -- Initialize Queue with neighbors of starting node
     local queue = {}
@@ -2031,21 +2030,26 @@ local function part2(adjList, corners, edges, N)
         -- print("\tIn-nodes: ")
         -- for _, x in ipairs(node.in_nodes) do print('\t' .. x.num) end
         seen[node.num] = true --> this might be redundant? not sure
+        local _preset = false
 
         -- handle first edges. arbitrarily select one to by X and one to be Y
         if first2 < 2 then
             if M[2] == nil then
                 M[2] = node.num
+                _used_indicies[2] = true
                 --print('adding M[2] ' .. tostring(node.num))
                 node.x = 2
                 node.y = 1
             else
                 M[(2-1)*N+1] = node.num
+                _used_indicies[(2-1)*N+1]=true
                 --print('adding other M[..]')
                 node.y = 2
                 node.x = 1
             end
             first2 = first2+1
+            _preset = true
+
         else
             node:calc_coords()
         end
@@ -2071,8 +2075,22 @@ local function part2(adjList, corners, edges, N)
         -- print('Position: (' .. node.x .. ', ' .. node.y .. ')')
         -- print('Value: ' .. node.num)
         -- print('Index: ' .. (node.y-1)*N + node.x)
+        --
         -- print("\n")
-        M[(node.y-1)*N + node.x] = node.num
+        --
+        --
+        if _preset then
+            -- nothing
+        else
+            local idx = (node.x-1)*N + node.y
+            if _used_indicies[idx] then
+                print('Node: ' .. node.num .. ' is attempting to reuse idx: ' .. idx)
+                print('Node: ' .. M[idx] .. ' currently lives here')
+                os.exit()
+            end
+            _used_indicies[idx]  = true
+            M[(node.x-1)*N + node.y] = node.num
+        end
 
         -- iters = iters+1
         -- if iters > 5 then os.exit() end
@@ -2097,15 +2115,14 @@ print('Length of M: ' .. #M)
 print('**********************************************')
 io.write('ROW: ')
 for i, num in ipairs(M) do
-    if (i-1)%grid.w == 0 then 
-        io.write(string.format('%-5d', num) .. '\n')
-        io.write("ROW: ")
+    -- also don't do this on the first print out
+    if ((i-1)%grid.w == 0) and (i ~=1) then 
+        io.write("\nROW: ")
+        io.write(string.format('%-5d', num))
     else
         io.write(string.format('%-5d', num) .. ',')
     end
 end
 io.write("\n")
 print('**********************************************')
-
-print('Center value (should be 246)')
-print(M[(21-1)*41+41])
+print('CENTER NODE (PT1): ' .. M[(21-1)*41+21]) --> 246.. correct
