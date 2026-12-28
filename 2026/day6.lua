@@ -2001,7 +2001,14 @@ local function part2(adjList, corners, edges, N)
 
     -- initialize matrix with starting corner at (1,1)
     -- #TODO: give m a function to get, set indicies?
-    local M = {}
+    local M = {
+        get_num = function(self,x,y)
+            return self[(x-1)*N+y]
+        end,
+        set_num = function(self,x,y, value)
+            self[(x-1)*N+y] = value
+        end
+    }
     local _used_indicies = {}
     local seen = {}
     
@@ -2125,4 +2132,193 @@ for i, num in ipairs(M) do
 end
 io.write("\n")
 print('**********************************************')
-print('CENTER NODE (PT1): ' .. M[(21-1)*41+21]) --> 246.. correct
+N = (grid.w+1)/2
+W = grid.w
+print('CENTER NODE (PT1): ' .. M:get_num(N,N)) --> 246.. correct
+-----------------------------
+--- PART 2
+-----------------------------
+--- if sign of x delta is correct & y delta is wrong ( magnitudes correct),
+--- 90 degree clockwise rotation
+---     --> dx ==> dy
+---     --> dy ==> -dx
+--- 
+--> additional puzzle information
+light_coords= {}
+light_coords[1] = {x=47, y=30}
+light_coords[2] = {x=29, y=59}
+light_coords[3] = {x=56, y=35}
+
+id_list = {1,2,3,2026}
+
+
+-- translation for first light
+light1 = get_node(1)
+x_offset = light_coords[1].x - light1.x
+y_offset = light_coords[1].y - light1.y
+print('x offset: ' .. x_offset)
+print('y offset: ' .. y_offset)
+
+-- rotation for second light
+light2 = get_node(2)
+dx= light_coords[2].x - light1.x
+dy= light_coords[2].y - light1.y
+print('dx: ' .. dx)
+print('dy: ' .. dy)
+
+actual = {}
+actual.dx = light2.x - light1.x
+actual.dy = light2.y - light1.y
+
+req = {}
+req.dx = light_coords[2].x - light_coords[1].x
+req.dy = light_coords[2].y - light_coords[1].y
+
+-- BOTH of these are true
+print('TEST: ' .. tostring(actual.dx == req.dy))
+print('TEST: ' .. tostring(actual.dy == req.dx))
+
+print('light 1 to light 2 deltas:')
+print('\tRequired:')
+print('\t\tdx: ' .. req.dx)
+print('\t\tdy: ' .. req.dy)
+print('\tActual:')
+print('\t\tdx: ' .. actual.dx)
+print('\t\tdy: ' .. actual.dy)
+
+
+local function flip()
+    -- copy of table to perform the flip in
+    -- we already know this table is WxW
+    --local temp = { unpack(M) }
+
+    for _, id in ipairs(id_list) do 
+        local node = get_node(id)
+        -- print('\tflipping: ' .. id)
+        node.x = (W-(node.x-1))
+    end
+    -- for weird cheat method, also need to update actuals
+    -- not exactly sure why I needed to negate these, but it seemed to work
+    actual.dx = -(light2.x - light1.x)
+    actual.dy = -(light2.y - light1.y)
+
+
+
+    -- this would flip the whole table, but I'm trying to cheat and only use a few nodes
+    --
+    -- local temp = {}
+    -- for k, v in pairs(M) do
+    --     temp[k] = v
+    -- end
+    --
+    -- for x = 1, (W-1)/2 do 
+    --     for y = 1,W do
+    --         M:set_num( (W-(x-1)), y, temp:get_num(x,y))
+    --     end
+    -- end
+
+end
+
+local function rotate()
+    -- PERFORM ROTATION (only on required nodes)
+    -- ===================================================
+    -- 90 degree clockwise rotation
+    if (actual.dx == req.dy) and (actual.dy == -req.dx) then
+        print('90 deg clockwise')
+        for _, id in ipairs(id_list) do 
+            local node = get_node(id)
+            local temp = node.y
+            node.y = (W-node.x)
+            node.x = temp
+        end
+    -- 90 degree coutner clockwise rotation
+    elseif (actual.dx == -req.dy) and (actual.dy == req.dx) then
+        print('90 deg counter clockwise')
+        for _, id in ipairs(id_list) do 
+            local node = get_node(id)
+            local temp = node.y
+            node.y = node.x
+            node.x = W-temp
+        end
+
+    -- 180 degree rotation
+    elseif (actual.dx == -req.dx) and (actual.dy == -req.dy) then
+        print("180")
+        for _, id in ipairs(id_list) do 
+            local node = get_node(id)
+            node.x = W-node.x
+            node.y = W-node.y
+        end
+
+    elseif (actual.dx == req.dy) and (actual.dy == req.dx) then
+        -- requires a flip, then recall this function
+        -- should be able to flip in either direction, then try again
+        print('flip required. flipping and trying again')
+        -- perform an arbitrary roation, flip, then try again
+        -- for _, id in ipairs(id_list) do 
+        --     local node = get_node(id)
+        --     local temp = node.y
+        --     node.y = node.x
+        --     node.x = W-temp
+        -- end
+        flip()
+        rotate()
+    else
+        print('already oriented')
+    end
+    -- ===================================================
+end
+
+rotate()
+
+--> temp to validate rotation was correct
+for id = 2,3 do 
+    print(id .. ' --> ' .. id-1)
+    local node = get_node(id)
+    local refNode = get_node(id-1)
+    print('dx: ' .. node.x-refNode.x)
+    print('dy: ' .. node.y-refNode.y)
+
+    local req = light_coords[id]
+    local reqRef = light_coords[id-1]
+
+    print('req dx: ' .. req.x - reqRef.x)
+    print('req dy: ' .. req.y - reqRef.y)
+    print("============")
+end
+
+
+-- PERFORM TRNALSATION
+light1 = get_node(1)
+print('light 1 current position:')
+print('x: ' .. light1.x .. ' y: ' .. light1.y)
+x_offset = light_coords[1].x - light1.x
+y_offset = light_coords[1].y - light1.y
+print('x offset: ' .. x_offset)
+print('y offset: ' .. y_offset)
+
+
+-- Display Results
+for _, id in ipairs(id_list) do 
+    local node = get_node(id)
+    node.x = node.x+x_offset
+    node.y = node.y+y_offset
+end
+
+
+
+
+
+--print('Verify Lights are in correct positions')
+print("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+id_list = {1,2,3,2026}
+for _, id in ipairs(id_list) do
+    n = get_node(id)
+    print('ID: ' .. n.num)
+    print('\tx: ' .. n.x)
+    print('\ty: ' .. n.y)
+end
+-- correct final answer 46,38
+
+
+
