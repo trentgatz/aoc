@@ -35,35 +35,12 @@ local function Node()
         end,
         
         solve = function(self)
-            -- this should keep looking deeper and deeper until it finds solved nodes to reference & resolve the current node's position
-            -- if out_nodes is empty, or solved, we're done
-
-            -- no out_nodes implies the current node's position must be known
-            if #self.out_nodes == 0 then
-                self:fnc() --> sets x & y values for node
-            else
-                -- in the case where we have out nodes, we need to perform a depth first queue
-                -- first in, last out, until we find a definition for point which
-                -- can be used to solved for the start node's position
-                --
-            end
-
-            a = {1,2,3,4,5,6}
-            table.remove(a)
-            print(a[#a])
-            local queue = {}
-            queue = { unpack(self.out_nodes) }
-            while #queue > 0 do
-                local node = table.remove(queue) -- last in, first out
-                
-                if #node.out_nodes == 0 then
-                    -- DONE? 
-                    node:fnc()
+            for _, n in ipairs(self.out_nodes) do
+                if n:isSolved() == false then
+                    n:solve()
                 end
-
             end
-    
-
+            self:fnc() --> all out nodes should be resolved, get this nodes value
         end,
         add_ref_edge = function(self, node)
             -- adds node as a out_node of the self, implying that self depends
@@ -113,19 +90,25 @@ local function known(node, x, y)
 end
 
 local function between(node)
-    local node1 = node.in_nodes[1]
-    local node2 = node.in_nodes[2]
+    local node1 = node.out_nodes[1]
+    local node2 = node.out_nodes[2]
     node.x = (node1.x + node2.x) / 2
     node.y = (node1.y + node2.y) / 2
 end
 
 local function from(node, dx, dy)
-    local node1 = node.in_nodes[1]
+    local node1 = node.out_nodes[1]
+    if node1.x == nil then
+        print('***************')
+        node:print()
+        print('\n')
+        node1:print()
+        print('***************')
+    end
     node.x = node1.x + dx
     node.y = node1.y + dy
 end
 --------------------------------------------------------------------------------
-
 
 local function parseInput(input)
     -- takes puzzle input & creates all of the unique nodes
@@ -134,15 +117,16 @@ local function parseInput(input)
     -- 2. is between
     -- 3. (x,y) from
 
-    for row in string.gmatch(input, '[^\n]+') do
+    for line in string.gmatch(input, '[^\n]+') do
         -- changing the below line to "get_node" seems to have been a bad change?
+        local row = line:gsub("\r$", "") -- remove \r\n
         local name = string.match(row, '[^ ]+')
         if name == nil then
             print('nil name')
             print(row)
             os.exit()
         end
-        print('the name is: [' .. name .. ']')
+        --print('the name is: [' .. name .. ']')
         local node = get_node(name) --> grabs the first word
         if string.find(row, 'at') then
             -- at has no out nodes, it is fully defined
@@ -152,7 +136,6 @@ local function parseInput(input)
                 return known(node, tonumber(coords[1]), tonumber(coords[2]))
             end
             node:fnc() --> execute so node is known
-
         elseif string.find(row, 'between') then
             -- these references define the ccoordinates of the current node
             -- --> therefore, they are out_nodes
@@ -163,7 +146,7 @@ local function parseInput(input)
             end
             node:add_ref_edge(ref1)
             node:add_ref_edge(ref2)
-            
+
         elseif string.find(row, 'from') then
             local deltas = {}
             local refNode = get_node(string.reverse(string.match(string.reverse(row), '[^ ]+'))) --> grabs the last word
@@ -180,8 +163,6 @@ local function parseInput(input)
     end
 end
 
-
-
 ----------------------------------
 ---PART 1
 puzzle_input = [[
@@ -195,11 +176,13 @@ F is at 9960,13817
 D is between E and B
 ]]
 
+-- comment out to use sample
+local file, err = io.open('day7.txt')
+local puzzle_input= file:read("*a")
+file:close()
 parseInput(puzzle_input)
 
-get_node('SHOVEL'):print()
-print('\n')
-get_node('F'):print()
-print('\n')
-get_node('D'):print()
-
+n = get_node("SHOVEL")
+n:solve()
+n:print()
+--> part 1 answer : 17803,19883
