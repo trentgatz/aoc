@@ -12,6 +12,16 @@
 -- not sure it really matters if i'm fully defining the functions with node refernces anyway
 
 
+local log_file = assert(io.open("day7.log", "w"))
+local _print = print
+print = function(...)
+    _print(...)
+    local args = {...}
+    log_file:write(table.concat(args, "\t") .. "\n")
+    log_file:flush()
+end
+
+
 local function FromConnection()
     return {
         type = 'from',
@@ -41,7 +51,9 @@ local function FromConnection()
                 node1.y = self.y_offset + node2.y
             else
                 -- print('From connection is not currently solvable')
+                return false
             end
+            return true
         end,
         print = function(self, prefix)
             prefix = prefix or ''
@@ -77,7 +89,9 @@ local function BetweenConnection()
                 node3.y = (node1.y+node2.y)/2
             else
                 --print('Between connection is not currently solvable')
+                return false
             end
+            return true
         end,
         print = function(self)
             print('type: ' .. self.type)
@@ -137,10 +151,10 @@ local function Node()
             -- print("Starting node: " .. self.name)
             while #queue > 0 do
                 local connection = table.remove(queue)
-                -- print('----------------')
-                -- print('Processing: ')
-                -- connection:print()
-                -- print('----------------')
+                print('----------------')
+                print('Processing: ')
+                connection:print()
+                print('----------------')
                 visited[connection] = true
                 table.insert(visitedIdx, connection)
 
@@ -181,9 +195,14 @@ local function Node()
             end
 
             -- backwards traversal to solve all connections
+            print('****************')
             for i = #visitedIdx, 1, -1 do
-                --print(i)
-                visitedIdx[i]:solve()
+                print('----------------')
+                print('Attempting to solve:')
+                visitedIdx[i]:print('\t')
+                local j= visitedIdx[i]:solve()
+                print('Solved: ' .. tostring(j))
+                
             end
         end,
         add_ref_edge = function(self, node)
@@ -350,31 +369,62 @@ end
 -- ]]
 
 
+-- better test input which shows the blocks which must be solved (from & between
+--  reorientation)
 puzzle_input = [[
 A is at 10606,13707
-A is +0,-0 from X
-B is +17,-161 from X
+B is +17,-161 from A
 C is -91,+60 from D
 E is at 10379,13888
 G is +0,-0 from H
 SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B
+X is +0,-0 from ONE
+TWO is +0,-0 from ONE
+THREE is between TWO and FOUR
+FIVE is +0,-0 from THREE
+FIVE is +0,-0 from SIX
+SIX is at 69,420
+FOUR is at 69,420
 ]]
+
+-- i don't understand what edge case I'm missing
+puzzle_input = [[
+X is +0,-0 from ONE
+TWO is +0,-0 from ONE
+THREE is +0,-0 from TWO
+THREE is +0,-0 from FOUR
+FOUR is +0,-0 from FIVE
+FOUR is +0,-0 from SIX
+SIX is at 69,4200
+SIX is between SEVEN and EIGHT
+SEVEN is +0,-0 from NINE
+TEN is +0,-0 from EIGHT
+]]
+
+
+
 
 --comment out to use sample
 -- local file, err = io.open('day7.txt')
 -- local puzzle_input= file:read("*a")
 -- file:close()
-
+--
 parseInput(puzzle_input)
-n = get_node("SHOVEL")
+n = get_node("X")
 n:solve()
 n:print()
+
+-- n = get_node("SHOVEL")
+-- n:solve()
+-- n:print()
 --> part 1 answer : 17803,19883
 --> part 2
 --[[
 --breaks assumption about node strucutre. drilling DOWN does not need to give a solution
+--my solution path no longer works because they become coupled in a way that a single
+-- connection node is insufficient to define a point.
 --]]
 -- print('============')
 -- x = get_node("X")

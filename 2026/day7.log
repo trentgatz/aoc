@@ -1,0 +1,108 @@
+----------------
+Processing: 
+type: from
+node1: X
+node2: ONE
+x_offset: +0
+y_offset: -0
+----------------
+----------------
+Processing: 
+type: from
+node1: TWO
+node2: ONE
+x_offset: +0
+y_offset: -0
+----------------
+----------------
+Processing: 
+type: from
+node1: THREE
+node2: TWO
+x_offset: +0
+y_offset: -0
+----------------
+----------------
+Processing: 
+type: from
+node1: THREE
+node2: FOUR
+x_offset: +0
+y_offset: -0
+----------------
+----------------
+Processing: 
+type: from
+node1: FOUR
+node2: FIVE
+x_offset: +0
+y_offset: -0
+----------------
+----------------
+Processing: 
+type: from
+node1: FOUR
+node2: SIX
+x_offset: +0
+y_offset: -0
+----------------
+****************
+----------------
+Attempting to solve:
+	type: from
+	node1: FOUR
+	node2: SIX
+	x_offset: +0
+	y_offset: -0
+Solved: true
+----------------
+Attempting to solve:
+	type: from
+	node1: FOUR
+	node2: FIVE
+	x_offset: +0
+	y_offset: -0
+Solved: true
+----------------
+Attempting to solve:
+	type: from
+	node1: THREE
+	node2: FOUR
+	x_offset: +0
+	y_offset: -0
+Solved: true
+----------------
+Attempting to solve:
+	type: from
+	node1: THREE
+	node2: TWO
+	x_offset: +0
+	y_offset: -0
+Solved: true
+----------------
+Attempting to solve:
+	type: from
+	node1: TWO
+	node2: ONE
+	x_offset: +0
+	y_offset: -0
+Solved: true
+----------------
+Attempting to solve:
+	type: from
+	node1: X
+	node2: ONE
+	x_offset: +0
+	y_offset: -0
+Solved: true
+NodeName:X
+x: 69
+y: 4200
+solved: true
+1 connections:
+	type: from
+	node1: X
+	node2: ONE
+	x_offset: +0
+	y_offset: -0
+
