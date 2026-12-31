@@ -146,6 +146,15 @@ local function buildRegion(regionString)
     return robots, x-1
 end
 
+local function inputToRegions(input)
+    local regions = {}
+    input = string.gsub(input, '\r\n', '\n')
+    input = input .. '\n\n' --> to capture last group
+    for r in string.gmatch(input,'(.-)\n\n') do
+        table.insert(regions, r)
+    end
+    return regions
+end
 
 puzzleInput = [[
 ###################
@@ -155,15 +164,32 @@ puzzleInput = [[
 #.#####.#.#.#.#.#.#
 #....S#...#S#...#S#
 ###################
+
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+
+#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
 ]]
 
+local file, err = io.open('day10.txt')
+local puzzleInput = file:read("*a")
+file:close()
 
 -- need to split the puzzle input into chunks based on new lines
 regions = inputToRegions(puzzleInput)
-
-
-
-robots, rows = buildRegion(puzzleInput)
 
 
 -- SUM per region, multiple regions by each other
@@ -173,12 +199,13 @@ result = 1
 for _, region in ipairs(regions) do
     -- for each robot in the region
     local regionScore =0
+    local robots, rows = buildRegion(region)
     for _, robot in ipairs(robots) do
         regionScore = regionScore + robot:findShelter(rows)
     end
     result = result * regionScore
 end
 
-print('PART 1: ' .. result)
+print('PART 1: ' .. result) --> 39267072000
 
 
